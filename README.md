@@ -1,49 +1,27 @@
-Bellabeat Smart Device Usage Analysis
-Project Overview
+# Bellabeat Smart Device Usage Analysis (corrected, unvalidated)
 
-This case study analyzes smart device usage data from Fitbit users to generate marketing insights for Bellabeat, a wellness company focused on women's health.
+**Status: NOT publication-ready for analytical claims.** This package contains corrected BigQuery SQL and a preserved reference dashboard screenshot. Raw Fitbit CSVs, query outputs, and the editable Tableau workbook were not supplied. No corrected metrics or charts have been calculated.
 
-The goal of the project is to identify behavioral trends and provide data-driven marketing recommendations.
+## Objective
+Explore daily activity, sleep recording, and weight recording patterns in a historical Fitbit sample as an exploratory input to Bellabeat marketing hypotheses. Fitbit participants are not verified Bellabeat customers; no retention or product-effect claim can be inferred.
 
-Business Task
+## Inputs and tools
+BigQuery Standard SQL; source table names assumed from the original project: `dailyActivity`, `sleepDay`, `raw_weightInfo` in dataset `maximal-plate-492011-g5.fitbit_031226_041226`. Confirm the table schema and permissions. Tableau screenshot is an *original, not revalidated* artifact. No external dependencies or credentials are bundled.
 
-Analyze smart device usage data to discover trends in user behavior and provide high-level marketing recommendations for Bellabeat.
+## Run order
+1. Inspect `00_data_preparation.sql` for counts, keys, dates and source quality.
+2. Run `01_data_cleaning.sql` to create staging, rejected, conflicting-key and clean tables.
+3. Investigate rejected and conflicting records before accepting the clean population.
+4. Run `02_data_processing.sql` to create one row per observed activity user-day.
+5. Run `03_analysis.sql` and record actual outputs; require the duplicate checks to return zero rows and the row counts to match.
+6. Recreate Tableau sheets from validated outputs. Do not reuse the screenshot as proof of corrected results.
+7. Update `README_report.md` with verified values and explicit denominators before publishing findings.
 
-Tools Used
-SQL (BigQuery)
-Tableau (Data Visualization)
-Google Drive (Data storage)
-Dataset
+## Important methodology
+- Activity is the base population; optional sleep/weight are LEFT JOINed by user and date.
+- Missing sleep and weight stay `NULL`, never zero.
+- Conflicting duplicate keys are quarantined, not averaged or column-wise maximized.
+- Correlation is association, not causation.
+- Segmentation thresholds are descriptive conventions, not clinical standards.
 
-Fitbit Fitness Tracker Data (Kaggle)
-Time period: March 12 – May 11, 2016
-Includes:
-
-Daily activity
-Steps
-Sleep
-Calories
-Weight
-
-Dataset contains data from 30 Fitbit users.
-
-Key Insights
-Users track activity regularly but rarely track sleep and weight
-Average daily steps: 7,377 (below recommended 10k)
-Average sleep: 2.09 hours recorded
-Average sedentary time: 16.7 hours/day
-Strong correlation between steps and calories (0.58)
-Weak correlation between steps and sleep (0.11)
-
-Main finding:
-The biggest opportunity for Bellabeat is improving habit formation and long-term engagement.
-
-Business Recommendations
-Habit-building onboarding (21-day challenges)
-Strong focus on sleep tracking features
-Gamification (badges, streaks, challenges)
-Segment-based marketing
-Tableau Dashboard
-
-Interactive dashboard:
-https://public.tableau.com/app/profile/anastasiia.pavlova5938/viz/SmartDeviceUsageInsights/Dashboard1
+See `README_data.md`, `README_sql.md`, `README_tableau.md`, `README_images.md`, and `README_report.md` for details. Educational reviews are distributed separately, not in this publication ZIP.
