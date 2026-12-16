@@ -1,30 +1,101 @@
--- BigQuery Standard SQL. Run each numbered script in ascending order.
--- Source tables assumed from submitted scripts; verify actual names before execution.
--- Source: `maximal-plate-492011-g5.fitbit_031226_041226.dailyActivity`, `maximal-plate-492011-g5.fitbit_031226_041226.sleepDay`, `maximal-plate-492011-g5.fitbit_031226_041226.raw_weightInfo`.
-SELECT 'activity' AS source, COUNT(*) AS rows, COUNT(DISTINCT CAST(Id AS STRING)) AS users
-FROM `maximal-plate-492011-g5.fitbit_031226_041226.dailyActivity`
-UNION ALL SELECT 'sleep', COUNT(*), COUNT(DISTINCT CAST(Id AS STRING)) FROM `maximal-plate-492011-g5.fitbit_031226_041226.sleepDay`
-UNION ALL SELECT 'weight', COUNT(*), COUNT(DISTINCT CAST(Id AS STRING)) FROM `maximal-plate-492011-g5.fitbit_031226_041226.raw_weightInfo`;
+SELECT *
+FROM maximal-plate-492011-g5.fitbit_031226_041226.dailyActivity
+LIMIT 10;
 
-SELECT MIN(SAFE.PARSE_DATE('%m/%d/%Y', CAST(ActivityDate AS STRING))) AS min_date,
-       MAX(SAFE.PARSE_DATE('%m/%d/%Y', CAST(ActivityDate AS STRING))) AS max_date,
-       COUNTIF(SAFE.PARSE_DATE('%m/%d/%Y', CAST(ActivityDate AS STRING)) IS NULL) AS invalid_dates
-FROM `maximal-plate-492011-g5.fitbit_031226_041226.dailyActivity`;
+--sort data
+SELECT *
+FROM daily_activity
+ORDER BY Id, ActivityDate;
 
-SELECT CAST(Id AS STRING) AS user_id, ActivityDate, COUNT(*) AS row_count
-FROM `maximal-plate-492011-g5.fitbit_031226_041226.dailyActivity`
-GROUP BY 1,2 HAVING COUNT(*)>1 ORDER BY row_count DESC;
+SELECT *
+FROM sleep_day
+ORDER BY Id, SleepDay;
 
-SELECT CAST(Id AS STRING) AS user_id, SleepDay, COUNT(*) AS row_count
-FROM `maximal-plate-492011-g5.fitbit_031226_041226.sleepDay`
-GROUP BY 1,2 HAVING COUNT(*)>1 ORDER BY row_count DESC;
+SELECT *
+FROM hourly_steps
+ORDER BY Id, ActivityHour;
 
-SELECT COUNTIF(SAFE_CAST(TotalSteps AS INT64)<0) AS negative_steps,
-       COUNTIF(SAFE_CAST(Calories AS INT64)<0) AS negative_calories,
-       COUNTIF(TotalSteps IS NULL) AS missing_steps,
-       COUNTIF(Calories IS NULL) AS missing_calories
-FROM `maximal-plate-492011-g5.fitbit_031226_041226.dailyActivity`;
+--убедиться, что данные идут хронологически и нет «сломанных» дат.
+--date validation
+SELECT 
+    MIN(ActivityDate) AS min_date,
+    MAX(ActivityDate) AS max_date
+FROM daily_activity;
 
-SELECT CAST(Id AS STRING) AS user_id, COUNT(DISTINCT ActivityDate) AS observed_days
-FROM `maximal-plate-492011-g5.fitbit_031226_041226.dailyActivity`
-GROUP BY 1 ORDER BY observed_days, user_id;
+SELECT 
+    MIN(SleepDay),
+    MAX(SleepDay)
+FROM sleep_day;
+
+--unique users
+SELECT COUNT(DISTINCT Id) AS unique_users
+FROM daily_activity;
+
+SELECT COUNT(DISTINCT Id) AS unique_users
+FROM sleep_day;
+
+SELECT COUNT(DISTINCT Id) AS unique_users
+FROM hourly_steps;
+--показать, что не все пользователи используют все функции
+
+--check dupliates
+SELECT Id, ActivityDate, COUNT(*) AS duplicates
+FROM daily_activity
+GROUP BY Id, ActivityDate
+HAVING COUNT(*) > 1;
+
+SELECT Id, SleepDay, COUNT(*) AS duplicates
+FROM sleep_day
+GROUP BY Id, SleepDay
+HAVING COUNT(*) > 1;
+
+--check NULL values
+SELECT *
+FROM daily_activity
+WHERE TotalSteps IS NULL
+   OR Calories IS NULL
+   OR TotalDistance IS NULL;
+
+SELECT *
+FROM sleep_day
+WHERE TotalMinutesAsleep IS NULL
+   OR TotalTimeInBed IS NULL;
+
+--check 0 values
+SELECT *
+FROM daily_activity
+WHERE TotalSteps = 0;
+
+SELECT *
+FROM daily_activity
+WHERE Calories = 0;
+
+SELECT *
+FROM sleep_day
+WHERE TotalMinutesAsleep = 0;
+
+--amount of days per user
+SELECT 
+    Id,
+    COUNT(DISTINCT ActivityDate) AS active_days
+FROM daily_activity
+GROUP BY Id
+ORDER BY active_days;
+--найти пользователей с очень малым количеством данных.
+
+--check users with less than 10 days
+SELECT *
+FROM (
+    SELECT Id, COUNT(DISTINCT ActivityDate) AS active_days
+    FROM daily_activity
+    GROUP BY Id
+) t
+WHERE active_days < 10;
+--low involvement
+
+--compare the users
+SELECT DISTINCT Id
+FROM daily_activity
+WHERE Id NOT IN (
+    SELECT DISTINCT Id FROM sleep_day
+);
